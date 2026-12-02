@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="รายรับ-รายจ่าย" />
+  <title>รายรับ-รายจ่าย (Pastel Minimal)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #FAF9F6;
+      --bg-card: #FFFFFF;
+      --text-main: #3A3A3C;
+      --text-muted: #8E8E93;
+      --border-color: #ECEAE4;
+
+      /* Pastel Category Colors */
+      --expense-bg: #FAD2D8;
+      --expense-sub: #FFF5F6;
+      --expense-text: #8A2C3B;
+
+      --income-bg: #C8F2D6;
+      --income-sub: #F2FCF5;
+      --income-text: #1E6B3B;
+
+      --saving-bg: #C9E8FA;
+      --saving-sub: #F2FAFF;
+      --saving-text: #1B5E8A;
+
+      --emerg-bg: #FDE2C4;
+      --emerg-sub: #FFF9F2;
+      --emerg-text: #8F4B14;
+      --highlight-yellow: #FFF6B3;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-size: 14px;
+      padding-bottom: 80px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(250, 249, 246, 0.92);
+      backdrop-filter: blur(10px);
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    select.year-select {
+      background: #EFECE6;
+      border: none;
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border-color);
+      background: #FFFFFF;
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+      background: #F2F0EB;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 12px 16px;
+    }
+
+    .sum-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    }
+
+    .sum-card .label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .sum-card .val {
+      font-size: 15px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .table-wrapper {
+      margin: 0 12px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.03);
+    }
+
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      text-align: right;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      text-align: left;
+      min-width: 165px;
+      max-width: 185px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-right: 2px solid #E2DFD7;
+    }
+
+    .cat-header td {
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px;
+    }
+
+    .cat-header .sticky-col {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: none;
+    }
+
+    .add-row-btn {
+      background: rgba(255,255,255,0.7);
+      border: none;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 12px;
+      cursor: pointer;
+      color: inherit;
+      font-weight: 600;
+    }
+
+    .theme-expense .cat-header td, .theme-expense .cat-header .sticky-col { background: var(--expense-bg); color: var(--expense-text); }
+    .theme-expense .sub-total td, .theme-expense .sub-total .sticky-col { background: var(--expense-sub); font-weight: 600; color: var(--expense-text); }
+
+    .theme-income .cat-header td, .theme-income .cat-header .sticky-col { background: var(--income-bg); color: var(--income-text); }
+    .theme-income .sub-total td, .theme-income .sub-total .sticky-col { background: var(--income-sub); font-weight: 600; color: var(--income-text); }
+
+    .theme-saving .cat-header td, .theme-saving .cat-header .sticky-col { background: var(--saving-bg); color: var(--saving-text); }
+    .theme-saving .sub-total td, .theme-saving .sub-total .sticky-col { background: var(--saving-sub); font-weight: 600; color: var(--saving-text); }
+
+    .theme-emerg .cat-header td, .theme-emerg .cat-header .sticky-col { background: var(--emerg-bg); color: var(--emerg-text); }
+    .theme-emerg .sub-total td, .theme-emerg .sub-total .sticky-col { background: var(--emerg-sub); font-weight: 600; color: var(--emerg-text); }
+
+    .item-row .sticky-col {
+      background: #FFFFFF;
+      font-weight: 400;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: none;
+    }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: #C7C7CC;
+      font-size: 14px;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+
+    .del-btn:hover { color: #FF3B30; }
+
+    td.num-cell {
+      padding: 0;
+      min-width: 78px;
+      background: #FFFFFF;
+    }
+
+    td.num-cell input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: right;
+      padding: 9px 8px;
+      font-size: 13px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    td.num-cell input:focus {
+      background: #F4F8FF;
+      box-shadow: inset 0 0 0 1.5px #8AB4F8;
+    }
+
+    .cell-highlight {
+      background-color: var(--highlight-yellow) !important;
+    }
+
+    .summary-col {
+      background: #F8F7F4 !important;
+      font-weight: 500;
+      min-width: 85px;
+    }
+
+    .readonly-row td {
+      background: #FFFDF0;
+      font-weight: 500;
+    }
+
+    .readonly-row .sticky-col {
+      background: #FFFDF0;
+    }
+
+    .note-box {
+      margin: 12px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="title-group">
+      <h1>รายรับ–รายจ่าย</h1>
+      <select id="yearSelect" class="year-select" onchange="changeYear()">
+        <option value="2569">ปี 69</option>
+        <option value="2570" selected>ปี 70</option>
+        <option value="2571">ปี 71</option>
+      </select>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="avgModeBtn" onclick="toggleAvgMode()">เฉลี่ย: 12 เดือน</button>
+      <button class="btn" onclick="exportJSON()">สำรองข้อมูล</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()">กู้คืน</button>
+      <button class="btn" onclick="exportCSV()">CSV</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    </div>
+  </header>
+
+  <section class="summary-strip">
+    <div class="sum-card">
+      <div class="label">รายจ่ายรวมทั้งปี</div>
+      <div class="val" style="color: var(--expense-text);" id="cardExpense">฿0</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">เงินเดือนรวมทั้งปี</div>
+      <div class="val" style="color: var(--income-text);" id="cardIncome">฿0</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">เงินเก็บรวมทั้งปี</div>
+      <div class="val" style="color: var(--saving-text);" id="cardSaving">฿0</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">คงเหลือสุทธิ (รับ-จ่าย-เก็บ)</div>
+      <div class="val" id="cardNet">฿0</div>
+    </div>
+  </section>
+
+  <div class="table-wrapper">
+    <table id="financeTable"></table>
+  </div>
+
+  <div class="note-box">
+    * <strong>สูตรเงินฉุกเฉิน (เติมคืนให้ครบเป้า):</strong> หากเดือนนี้เบิกเงินไปเท่าไร ระบบจะนำยอดที่เบิกไปเป็น <em>"ยอดที่ต้องนำมาทบ/เติมเพิ่มในเดือนถัดไป"</em> รวมกับเป้าประจำเดือน (ค่าเริ่มต้น ฿5,000)<br/>
+    * <strong>วิธีทำเป็นแอปบน iPhone:</strong> เปิดหน้านี้ใน Safari → กดปุ่ม <strong>แชร์ (Share)</strong> → เลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong>
+  </div>
+
+<script>
+  const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const STORAGE_KEY = 'pastel_finance_app_v2';
+  let avgDivideBy12 = true;
+
+  function getDefaultYearData() {
+    return {
+      expense: [
+        { name: 'อื่นๆ (รวมกันได้)', values: Array(12).fill(0) },
+        { name: 'น้อง+ค่าไฟ+อื่นๆ', values: Array(12).fill(0) },
+        { name: 'พ่อ+ค่าไฟ+เน็ต', values: Array(12).fill(0) },
+        { name: 'แม่+ค่าไฟ+เน็ต', values: Array(12).fill(0) },
+        { name: 'ประกันพ่อ 28/06/69', values: Array(12).fill(1000) },
+        { name: 'ประกันแม่ 21/07/69', values: Array(12).fill(1000) },
+        { name: 'ค่ากล้องวงจรปิด 15', values: Array(12).fill(0) },
+        { name: 'หวย', values: Array(12).fill(0) }
+      ],
+      income: [
+        { name: 'วันที่ 30 ของทุกเดือน', values: Array(12).fill(0) },
+        { name: 'วันที่ 15 ของทุกเดือน', values: Array(12).fill(15000) }
+      ],
+      saving: [
+        { name: 'ครั้งที่ 1', values: Array(12).fill(15000) },
+        { name: 'ครั้งที่ 2', values: Array(12).fill(10000) }
+      ],
+      emergency: {
+        target: Array(12).fill(5000),                           // เป้าเงินฉุกเฉินประจำเดือน (เริ่มต้น 5,000)
+        withdraw: [3000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]       // เบิกเงิน / เดือน
+      }
+    };
+  }
+
+  let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    '2570': getDefaultYearData()
+  };
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  }
+
+  function currentYear() {
+    const y = document.getElementById('yearSelect').value;
+    if (!appData[y]) {
+      appData[y] = getDefaultYearData();
+      saveData();
+    }
+    return y;
+  }
+
+  function formatTHB(num) {
+    const rounded = Math.round(num || 0);
+    return '฿' + rounded.toLocaleString('th-TH');
+  }
+
+  function calcRowStats(arr) {
+    const sum = arr.reduce((a, b) => a + (Number(b) || 0), 0);
+    if (avgDivideBy12) {
+      return { sum, avg: Math.round(sum / 12) };
+    } else {
+      const nonZero = arr.filter(v => (Number(v) || 0) !== 0).length;
+      return { sum, avg: nonZero > 0 ? Math.round(sum / nonZero) : 0 };
+    }
+  }
+
+  function toggleAvgMode() {
+    avgDivideBy12 = !avgDivideBy12;
+    document.getElementById('avgModeBtn').textContent = avgDivideBy12 ? 'เฉลี่ย: 12 เดือน' : 'เฉลี่ย: เดือนที่มีข้อมูล';
+    renderTable();
+  }
+
+  function changeYear() {
+    renderTable();
+  }
+
+  function updateValue(cat, rowIndex, monthIndex, rawVal) {
+    const y = currentYear();
+    const val = parseFloat(rawVal.replace(/,/g, '')) || 0;
+    if (cat === 'emergency_target') {
+      appData[y].emergency.target[monthIndex] = val;
+    } else if (cat === 'emergency_withdraw') {
+      appData[y].emergency.withdraw[monthIndex] = val;
+    } else {
+      appData[y][cat][rowIndex].values[monthIndex] = val;
+    }
+    saveData();
+    renderTable();
+  }
+
+  function addItem(cat) {
+    const name = prompt('ระบุชื่อรายการใหม่:');
+    if (!name || !name.trim()) return;
+    const y = currentYear();
+    appData[y][cat].push({ name: name.trim(), values: Array(12).fill(0) });
+    saveData();
+    renderTable();
+  }
+
+  function deleteItem(cat, index) {
+    if (!confirm('ต้องการลบรายการนี้ใช่ไหมคะ?')) return;
+    const y = currentYear();
+    appData[y][cat].splice(index, 1);
+    saveData();
+    renderTable();
+  }
+
+  function buildStandardSection(title, catKey, themeClass, rows) {
+    let html = `<tbody class="${themeClass}">`;
+    html += `<tr class="cat-header">
+      <td class="sticky-col">
+        <span>${title}</span>
+        <button class="add-row-btn" onclick="addItem('${catKey}')">+ เพิ่ม</button>
+      </td>`;
+    MONTHS.forEach(m => html += `<td>${m}</td>`);
+    html += `<td>ยอดรวม</td><td>ค่าเฉลี่ย</td></tr>`;
+
+    const monthlyTotals = Array(12).fill(0);
+    rows.forEach(r => {
+      r.values.forEach((v, idx) => monthlyTotals[idx] += (Number(v) || 0));
+    });
+    const catStats = calcRowStats(monthlyTotals);
+
+    html += `<tr class="sub-total">
+      <td class="sticky-col">ยอดรวมรายเดือน:</td>`;
+    monthlyTotals.forEach(v => html += `<td>${formatTHB(v)}</td>`);
+    html += `<td>${formatTHB(catStats.sum)}</td><td>${formatTHB(catStats.avg)}</td></tr>`;
+
+    rows.forEach((row, rIdx) => {
+      const rStats = calcRowStats(row.values);
+      html += `<tr class="item-row">
+        <td class="sticky-col" title="${row.name}">
+          <span style="overflow:hidden;text-overflow:ellipsis;">${row.name}</span>
+          <button class="del-btn" onclick="deleteItem('${catKey}', ${rIdx})">×</button>
+        </td>`;
+      row.values.forEach((val, mIdx) => {
+        const displayVal = val ? val : '';
+        html += `<td class="num-cell">
+          <input type="number" inputmode="decimal" value="${displayVal}" placeholder="0"
+            onchange="updateValue('${catKey}', ${rIdx}, ${mIdx}, this.value)" />
+        </td>`;
+      });
+      html += `<td class="summary-col">${formatTHB(rStats.sum)}</td>
+               <td class="summary-col">${formatTHB(rStats.avg)}</td></tr>`;
+    });
+
+    html += `</tbody>`;
+    return { html, totalYear: catStats.sum };
+  }
+
+  function buildEmergencySection(emerg) {
+    const requiredDeposit = Array(12).fill(0); // ยอดที่ต้องเตรียม/เติมในเดือนนั้น (เป้า + ยอดทบจากเดือนก่อน)
+    const netMonthly = Array(12).fill(0);      // ยอดคงเหลือสุทธิของเดือนนั้น (เตรียม - เบิก)
+    const carryNextMonth = Array(12).fill(0);  // ยอดที่ต้องนำมาทบเดือนถัดไป (เท่ากับยอดเบิกของเดือนนี้)
+
+    let carryFromPrev = 0;
+
+    for (let m = 0; m < 12; m++) {
+      const target = Number(emerg.target[m]) || 0;
+      const withdraw = Number(emerg.withdraw[m]) || 0;
+
+      // ยอดที่ต้องเตรียมในเดือน m = เป้าประจำเดือน + ยอดที่เบิกไปจากเดือนก่อนหน้า
+      const reqDep = target + carryFromPrev;
+      requiredDeposit[m] = reqDep;
+
+      // ยอดคงเหลือสุทธิของเดือน m
+      netMonthly[m] = reqDep - withdraw;
+
+      // ยอดเบิกของเดือน m จะกลายเป็นยอดที่ต้องนำไปทบในเดือนถัดไป (m + 1)
+      carryNextMonth[m] = withdraw;
+      carryFromPrev = withdraw;
+    }
+
+    const netStats = calcRowStats(netMonthly);
+    const reqStats = calcRowStats(requiredDeposit);
+    const witStats = calcRowStats(emerg.withdraw);
+    const carryStats = calcRowStats(carryNextMonth);
+
+    let html = `<tbody class="theme-emerg">`;
+    html += `<tr class="cat-header">
+      <td class="sticky-col"><span>เงินฉุกเฉิน</span></td>`;
+    MONTHS.forEach(m => html += `<td>${m}</td>`);
+    html += `<td>ยอดรวม</td><td>ค่าเฉลี่ย</td></tr>`;
+
+    // ยอดรวมรายเดือน (คงเหลือสุทธิแต่ละเดือน)
+    html += `<tr class="sub-total">
+      <td class="sticky-col">ยอดรวมรายเดือน:</td>`;
+    netMonthly.forEach(v => html += `<td>${formatTHB(v)}</td>`);
+    html += `<td>${formatTHB(netStats.sum)}</td><td>${formatTHB(netStats.avg)}</td></tr>`;
+
+    // แถวที่ 1: เป้าเงินฉุกเฉิน / เดือน (แก้ไขได้)
+    html += `<tr class="item-row">
+      <td class="sticky-col">เป้าเงินฉุกเฉิน / เดือน</td>`;
+    emerg.target.forEach((val, mIdx) => {
+      html += `<td class="num-cell">
+        <input type="number" inputmode="decimal" value="${val || ''}" placeholder="0"
+          onchange="updateValue('emergency_target', 0, ${mIdx}, this.value)" />
+      </td>`;
+    });
+    html += `<td class="summary-col">${formatTHB(emerg.target.reduce((a,b)=>a+(Number(b)||0),0))}</td>
+             <td class="summary-col">${formatTHB(calcRowStats(emerg.target).avg)}</td></tr>`;
+
+    // แถวที่ 2: ยอดที่ต้องเตรียม/เติมรวม (เป้า + ทบจากเดือนก่อน)
+    html += `<tr class="readonly-row">
+      <td class="sticky-col">ยอดต้องเตรียม (เป้า+ทบ)</td>`;
+    requiredDeposit.forEach(v => html += `<td>${formatTHB(v)}</td>`);
+    html += `<td class="summary-col">${formatTHB(reqStats.sum)}</td>
+             <td class="summary-col">${formatTHB(reqStats.avg)}</td></tr>`;
+
+    // แถวที่ 3: เบิกเงิน / เดือน (แก้ไขได้)
+    html += `<tr class="item-row">
+      <td class="sticky-col">เบิกเงิน / เดือน</td>`;
+    emerg.withdraw.forEach((val, mIdx) => {
+      const hl = val > 0 ? 'cell-highlight' : '';
+      html += `<td class="num-cell ${hl}">
+        <input type="number" inputmode="decimal" value="${val || ''}" placeholder="0"
+          onchange="updateValue('emergency_withdraw', 0, ${mIdx}, this.value)" />
+      </td>`;
+    });
+    html += `<td class="summary-col">${formatTHB(witStats.sum)}</td>
+             <td class="summary-col">${formatTHB(witStats.avg)}</td></tr>`;
+
+    // แถวที่ 4: เงินที่ต้องนำมาทบเดือนถัดไป (อัตโนมัติ)
+    html += `<tr class="readonly-row">
+      <td class="sticky-col">ทบไปเดือนถัดไป (อัตโนมัติ)</td>`;
+    carryNextMonth.forEach(v => html += `<td>${formatTHB(v)}</td>`);
+    html += `<td class="summary-col">${formatTHB(carryStats.sum)}</td>
+             <td class="summary-col">${formatTHB(carryStats.avg)}</td></tr>`;
+
+    html += `</tbody>`;
+    return html;
+  }
+
+  function renderTable() {
+    const y = currentYear();
+    const data = appData[y];
+
+    const expSec = buildStandardSection('รายจ่าย', 'expense', 'theme-expense', data.expense);
+    const incSec = buildStandardSection('เงินเดือน', 'income', 'theme-income', data.income);
+    const savSec = buildStandardSection('เงินเก็บ', 'saving', 'theme-saving', data.saving);
+    const emgHtml = buildEmergencySection(data.emergency);
+
+    document.getElementById('financeTable').innerHTML = expSec.html + incSec.html + savSec.html + emgHtml;
+
+    document.getElementById('cardExpense').textContent = formatTHB(expSec.totalYear);
+    document.getElementById('cardIncome').textContent = formatTHB(incSec.totalYear);
+    document.getElementById('cardSaving').textContent = formatTHB(savSec.totalYear);
+
+    const net = incSec.totalYear - expSec.totalYear - savSec.totalYear;
+    const netEl = document.getElementById('cardNet');
+    netEl.textContent = formatTHB(net);
+    netEl.style.color = net >= 0 ? '#1E6B3B' : '#8A2C3B';
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `backup-finance-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        appData = parsed;
+        saveData();
+        renderTable();
+        alert('กู้คืนข้อมูลสำเร็จเรียบร้อยค่ะ!');
+      } catch (err) {
+        alert('ไฟล์สำรองข้อมูลไม่ถูกต้องค่ะ');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function exportCSV() {
+    const y = currentYear();
+    const data = appData[y];
+    let lines = ['\uFEFFหมวดหมู่,รายการ,' + MONTHS.join(',') + ',ยอดรวม'];
+    ['expense', 'income', 'saving'].forEach(cat => {
+      const label = cat === 'expense' ? 'รายจ่าย' : cat === 'income' ? 'เงินเดือน' : 'เงินเก็บ';
+      data[cat].forEach(r => {
+        const sum = r.values.reduce((a, b) => a + (Number(b) || 0), 0);
+        lines.push(`${label},"${r.name}",${r.values.join(',')},${sum}`);
+      });
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `finance-${y}.csv`;
+    a.click();
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
